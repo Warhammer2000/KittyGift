@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Уютный Вечер</title>
     <style>
         /* 
@@ -24,17 +24,19 @@
 
         body {
             margin: 0;
-            padding: 0;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
             background-color: var(--bg-dark);
             color: var(--paper-color);
             font-family: var(--font-ui);
             overflow: hidden;
             height: 100vh;
+            height: 100dvh;
             width: 100vw;
             display: flex;
             justify-content: center;
             align-items: center;
             user-select: none;
+            -webkit-touch-callout: none;
         }
 
         /* SCENE CONTAINER */
@@ -85,7 +87,8 @@
             letter-spacing: 1px;
         }
         .ui-btn:hover { background: var(--paper-color); color: var(--bg-dark); }
-        #mute-btn { top: 20px; right: 20px; }
+        .ui-btn { touch-action: manipulation; }
+        #mute-btn { top: max(20px, env(safe-area-inset-top, 20px)); right: max(20px, env(safe-area-inset-right, 20px)); }
         
         #hint-text {
             position: absolute;
@@ -103,6 +106,7 @@
             position: absolute;
             cursor: pointer;
             z-index: 50;
+            touch-action: manipulation;
         }
         .hotspot:hover {
             box-shadow: 0 0 10px rgba(255,255,255,0.1);
@@ -149,6 +153,7 @@
             width: 100%; height: 100%;
             transform-style: preserve-3d;
             cursor: pointer;
+            touch-action: manipulation;
             transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
@@ -368,10 +373,83 @@
         @media (min-width: 1400px) { #stage-container { transform: scale(1.6); } }
         @media (min-width: 1700px) { #stage-container { transform: scale(1.9); } }
         @media (min-width: 2000px) { #stage-container { transform: scale(2.2); } }
-        /* Мобилка: масштабируем вниз, чтобы влезало */
+        /* Планшеты */
         @media (max-width: 850px) { #stage-container { transform: scale(0.8); } }
-        @media (max-width: 650px) { #stage-container { transform: scale(0.6); } }
-        @media (max-width: 450px) { #stage-container { transform: scale(0.45); } .tooltip { font-size: 14px; padding: 8px 12px; } }
+        @media (max-width: 650px) { #stage-container { transform: scale(0.65); } }
+        /* Мобилки: максимально крупно, под S25 Ultra (412px) и другие */
+        @media (max-width: 500px) { #stage-container { transform: scale(0.54); } }
+        @media (max-width: 430px) { #stage-container { transform: scale(0.52); } }
+        @media (max-width: 400px) { #stage-container { transform: scale(0.48); } }
+        @media (max-width: 360px) { #stage-container { transform: scale(0.44); } }
+
+        /* ========== МОБИЛЬНАЯ АДАПТАЦИЯ (touch, S25 Ultra и др.) ========== */
+        @media (max-width: 500px), (pointer: coarse) {
+            /* Увеличиваем зоны нажатия — минимум 48px для удобного тапа */
+            .hotspot {
+                min-width: 48px !important;
+                min-height: 48px !important;
+                padding: 14px;
+                box-sizing: content-box;
+            }
+            /* Печать конверта — крупнее для тапа (минимум 48px на экране) */
+            #seal {
+                width: 64px !important;
+                height: 64px !important;
+                font-size: 30px !important;
+                min-width: 64px;
+                min-height: 64px;
+            }
+            /* Кнопки UI */
+            .ui-btn {
+                padding: 12px 18px;
+                font-size: 14px;
+                min-height: 48px;
+                min-width: 48px;
+            }
+            #mute-btn { top: 12px; right: 12px; }
+            #hint-text { font-size: 16px; bottom: 30px; }
+            .tooltip { font-size: 14px; padding: 10px 16px; }
+        }
+
+        @media (max-width: 500px) {
+            /* Письмо в полноэкранном режиме — под мобилку */
+            #letter.reading-mode {
+                width: 95vw !important;
+                height: 85vh !important;
+                max-width: none;
+                max-height: none;
+                padding: 24px 16px 60px;
+            }
+            .letter-text { font-size: 16px; line-height: 1.7; }
+            #close-letter-btn {
+                top: 12px;
+                right: 12px;
+                font-size: 28px;
+                padding: 8px;
+                min-width: 44px;
+                min-height: 44px;
+            }
+            /* Модалки */
+            #secret-box, #photo-modal {
+                padding: 24px 16px;
+                max-width: 95vw;
+            }
+            #photo-modal img { max-height: 65vh; }
+            #secret-box button, #photo-modal .close-photo {
+                padding: 14px 24px;
+                font-size: 16px;
+                min-height: 48px;
+            }
+            /* Кнопка сюрприза */
+            #surprise-btn {
+                bottom: max(24px, env(safe-area-inset-bottom, 24px)) !important;
+                right: 50% !important;
+                left: auto !important;
+                transform: translateX(50%);
+                padding: 14px 24px;
+                font-size: 14px;
+            }
+        }
 
         @media (prefers-reduced-motion: reduce) {
             *, ::before, ::after { animation-duration: 0s !important; transition-duration: 0s !important; }
@@ -481,10 +559,22 @@
         let time = 0;
         let particles = [];
         
+        function updateMobileScale() {
+            const stage = document.getElementById('stage-container');
+            if (window.innerWidth > 500) {
+                stage.style.transform = '';
+                return;
+            }
+            const scale = Math.min(window.innerWidth / 800, window.innerHeight / 600);
+            stage.style.transform = 'scale(' + scale + ')';
+        }
+
         window.onload = () => {
             drawScene();
             requestAnimationFrame(loop);
+            updateMobileScale();
         };
+        window.addEventListener('resize', updateMobileScale);
 
         function clickSeal(e) {
             e.stopPropagation();
